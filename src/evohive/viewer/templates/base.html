@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EvoHive{% endblock %}</title>
+  <link rel="stylesheet" href="/static/evohive.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <span class="brand">EvoHive</span>
+  <nav>
+    <a href="/">Runs</a>
+    {% if active_run %}
+      <a href="/runs/{{ active_run.run_id }}">Overview</a>
+      <a href="/runs/{{ active_run.run_id }}/candidates">Candidates</a>
+      <a href="/runs/{{ active_run.run_id }}/lineage">Lineage</a>
+      <a href="/runs/{{ active_run.run_id }}/knowledge">Knowledge</a>
+      <a href="/runs/{{ active_run.run_id }}/ledger">Ledger</a>
+      <a href="/runs/{{ active_run.run_id }}/approvals">Approvals</a>
+    {% endif %}
+    <a href="/benchmarks">Benchmarks</a>
+  </nav>
+  <span class="spacer"></span>
+  {% if runs %}
+  <form method="get" action="/" class="inline" onsubmit="this.action='/runs/'+this.run.value; return false;">
+    <select name="run" aria-label="Select run">
+      {% for r in runs %}
+        <option value="{{ r.run_id }}" {% if active_run and r.run_id == active_run.run_id %}selected{% endif %}>{{ r.run_id }} · {{ r.task }} · {{ r.status }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Open</button>
+  </form>
+  {% endif %}
+  {% if open_mode %}<span class="badge">open local viewer</span>{% else %}<span class="badge trusted">admin session</span>{% endif %}
+</header>
+<main>
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

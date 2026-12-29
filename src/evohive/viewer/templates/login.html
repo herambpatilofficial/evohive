@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}EvoHive login{% endblock %}
+{% block content %}
+<div class="panel login-box">
+  <h1>EvoHive admin login</h1>
+  {% if error %}<div class="banner bad">{{ error }}</div>{% endif %}
+  <p class="muted">Paste the admin token printed by <code>evohive up</code> (stored in <code>.evohive/admin.token</code>, mode 0600).</p>
+  <form method="post" action="/login">
+    <label for="token">Admin token</label>
+    <input id="token" name="token" type="password" autocomplete="off" style="width:100%">
+    <p><button class="primary" type="submit">Sign in</button></p>
+  </form>
+</div>
+{% endblock %}

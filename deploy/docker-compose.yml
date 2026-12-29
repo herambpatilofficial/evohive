@@ -1,0 +1,221 @@
+# EvoHive single-host stack (Compose v2). Bind 127.0.0.1 only. State lives in ${EVOHIVE_HOST_HOME:-../.evohive}.
+x-evohive-env: &evohive-env
+  EVOHIVE_HOME: /var/lib/evohive
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+
+x-evohive-build: &evohive-build
+  context: ..
+  dockerfile: deploy/Dockerfile.service
+
+x-healthcheck-defaults: &healthcheck-defaults
+  interval: 10s
+  timeout: 5s
+  retries: 10
+  start_period: 20s
+
+services:
+  identity:
+    build: *evohive-build
+    image: evohive-service:0.1.0
+    # Trusted services run as root inside the container so the host bind-mounted state directory works
+    # on native Linux too. Sandboxed candidate code never runs in these containers (it runs as 65534).
+    user: "0:0"
+    command: ["python", "-m", "evohive.service_main"]
+    environment:
+      <<: *evohive-env
+      EVOHIVE_SERVICE: identity
+      PORT: "8082"
+    volumes:
+      - ${EVOHIVE_HOST_HOME:-../.evohive}:/var/lib/evohive
+    ports:
+      - "127.0.0.1:8082:8082"
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8082/health',timeout=2)"]
+    restart: unless-stopped
+    networks: [evohive]
+
+  board:
+    build: *evohive-build
+    image: evohive-service:0.1.0
+    user: "0:0"
+    command: ["python", "-m", "evohive.service_main"]
+    environment:
+      <<: *evohive-env
+      EVOHIVE_SERVICE: board
+      PORT: "8081"
+      EVOHIVE_TASKS_DIR: /app/tasks
+    volumes:
+      - ${EVOHIVE_HOST_HOME:-../.evohive}:/var/lib/evohive
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      identity:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=2)"]
+    restart: unless-stopped
+    networks: [evohive]
+
+  proxy:
+    build: *evohive-build
+    image: evohive-service:0.1.0
+    user: "0:0"
+    command: ["python", "-m", "evohive.service_main"]
+    environment:
+      <<: *evohive-env
+      EVOHIVE_SERVICE: proxy
+      PORT: "8083"
+      # Upstream model API keys belong ONLY in the proxy environment.
+      LOCAL_LLM_KEY: ${LOCAL_LLM_KEY:-}
+      EVOHIVE_MOCK_MODEL: ${EVOHIVE_MOCK_MODEL:-0}
+    volumes:
+      - ${EVOHIVE_HOST_HOME:-../.evohive}:/var/lib/evohive
+    ports:
+      - "127.0.0.1:8083:8083"
+    depends_on:
+      board:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8083/health',timeout=2)"]
+    restart: unless-stopped
+    networks: [evohive]
+
+  evaluator-images:
+    # Builds one trusted evaluator image per task from the task folder (no runtime downloads).
+    image: docker:27-cli@sha256:851f91d241214e7c6db86513b270d58776379aacc5eb9c4a87e5b47115e3065c
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../tasks:/tasks:ro
+    command:
+      - sh
+      - -c
+      - >-
+        for t in tiny evo-rra evo-fec evo-dsp evo-opt; do
+          docker build --pull -t evohive-eval-$$t:1 -f /tasks/$$t/evaluator/Dockerfile /tasks/$$t/evaluator || exit 1;
+        done
+    networks: [evohive]
+    restart: "no"
+
+  evaluator:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.evaluator
+    image: evohive-evaluator:0.1.0
+    # Trusted service; root is needed for the bind-mounted state dir and docker socket.
+    # Sandboxed candidates still run with --user 65534:65534 in a separate container.
+    user: "0:0"
+    command: ["python", "-m", "evohive.service_main"]
+    environment:
+      <<: *evohive-env
+      EVOHIVE_SERVICE: evaluator
+      PORT: "8084"
+      EVOHIVE_SANDBOX: docker
+      EVOHIVE_TASKS_DIR: /app/evaluator_tasks
+      # Docker-out-of-Docker: candidates are written to the host-visible tmp dir mounted at
+      # /host-state/tmp; the host path is what `docker create -v` must reference.
+      EVOHIVE_DOCKER_MOUNT_ROOT: /host-state/tmp
+      EVOHIVE_DOCKER_HOST_ROOT: ${EVOHIVE_HOST_HOME:-../.evohive}/tmp
+    volumes:
+      - ${EVOHIVE_HOST_HOME:-../.evohive}:/var/lib/evohive
+      - ${EVOHIVE_HOST_HOME:-../.evohive}:/host-state
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "127.0.0.1:8084:8084"
+    depends_on:
+      identity:
+        condition: service_healthy
+      evaluator-images:
+        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8084/health',timeout=2)"]
+    restart: unless-stopped
+    networks: [evohive]
+
+  workspace:
+    build: *evohive-build
+    image: evohive-service:0.1.0
+    user: "0:0"
+    command: ["python", "-m", "evohive.service_main"]
+    environment:
+      <<: *evohive-env
+      EVOHIVE_SERVICE: workspace
+      PORT: "8085"
+    volumes:
+      - ${EVOHIVE_HOST_HOME:-../.evohive}:/var/lib/evohive
+    ports:
+      - "127.0.0.1:8085:8085"
+    depends_on:
+      identity:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8085/health',timeout=2)"]
+    restart: unless-stopped
+    networks: [evohive]
+
+  viewer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.viewer
+    image: evohive-viewer:0.1.0
+    user: "0:0"
+    command: ["python", "-m", "evohive.service_main"]
+    environment:
+      <<: *evohive-env
+      EVOHIVE_SERVICE: viewer
+      PORT: "8080"
+      EVOHIVE_TASKS_DIR: /app/tasks
+      EVOHIVE_VIEWER_OPEN: "0"
+      EVOHIVE_BENCHMARKS_DIR: /app/benchmarks
+    volumes:
+      - ${EVOHIVE_HOST_HOME:-../.evohive}:/var/lib/evohive
+      - ../benchmarks:/app/benchmarks:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      board:
+        condition: service_healthy
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=2)"]
+    restart: unless-stopped
+    networks: [evohive]
+
+  worker:
+    # Identical image for every role; contains NO evaluator code/tests, model keys or docker socket.
+    # Not started by `evohive up`; launched per run with `docker compose run` (profile: workers).
+    profiles: ["workers"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.worker
+    image: evohive-worker:0.1.0
+    command: ["python", "-m", "evohive.worker"]
+    environment:
+      EVOHIVE_BOARD_URL: http://board:8081
+      EVOHIVE_PROXY_URL: http://proxy:8083
+      EVOHIVE_EVAL_URL: http://evaluator:8084
+      EVOHIVE_MOCK_MODEL: ${EVOHIVE_MOCK_MODEL:-0}
+    depends_on:
+      board:
+        condition: service_healthy
+      proxy:
+        condition: service_healthy
+      evaluator:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks: [evohive]
+
+networks:
+  evohive:
+    driver: bridge

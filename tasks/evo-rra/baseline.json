@@ -1,0 +1,17 @@
+{
+  "task": "evo-rra",
+  "seed_fitness": 17.722880352759226,
+  "seed_correct": true,
+  "seed_sha256": "ef27c0be4bef84c1fe31e9f481d0ec4d9779db2a550c09e10b7ed02346260785",
+  "evaluator_sha256": "30ec76dff8d3c202f2a831944e8d9978be17ff81763bb10d163518aec2b8409f",
+  "seed": 12345,
+  "metrics": {
+    "avg_served_users": 4.05,
+    "baseline": 17.722880352759226,
+    "baseline_fitness": 17.722880352759226,
+    "feasibility_rate": 1.0,
+    "improvement_pct": 0.0,
+    "objective": 17.722880352759226
+  },
+  "reference": "seed.py evaluated by the task evaluator; higher fitness is better"
+}

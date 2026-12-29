@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1
+# Trusted evaluator service: contains evaluator source/tests and the Docker CLI used to launch
+# per-evaluation sandbox containers. Workers never mount or receive this image.
+ARG BASE_IMAGE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+ARG DOCKER_CLI_IMAGE=docker:27-cli@sha256:851f91d241214e7c6db86513b270d58776379aacc5eb9c4a87e5b47115e3065c
+FROM ${DOCKER_CLI_IMAGE} AS dockercli
+FROM ${BASE_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 EVOHIVE_SANDBOX=docker
+COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY deploy/scripts/prepare_evaluator_tasks.py /tmp/prepare_evaluator_tasks.py
+COPY tasks /tmp/tasks-src
+RUN pip install --no-cache-dir . \
+ && python /tmp/prepare_evaluator_tasks.py /tmp/tasks-src /app/evaluator_tasks \
+ && rm -rf /tmp/tasks-src /tmp/prepare_evaluator_tasks.py \
+ && useradd --uid 10001 --create-home --shell /usr/sbin/nologin evohive
+# The service user needs access to the mounted docker socket (group_add in compose).
+USER evohive
+EXPOSE 8084
+CMD ["python", "-m", "evohive.service_main"]

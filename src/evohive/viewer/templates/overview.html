@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{% if state %}{{ state.task }} · {{ state.run_id }}{% else %}Runs{% endif %} · EvoHive{% endblock %}
+{% block content %}
+{% if not state %}
+<div class="panel">
+  <h1>No runs yet</h1>
+  <p class="muted">Start one with <code>evohive dev mock-run --task tiny</code> or <code>evohive run --task evo-rra --config examples/run.example.yaml</code>.</p>
+</div>
+{% else %}
+<div class="toolbar">
+  <h1 style="margin:0">{{ state.task }} <span class="muted">· {{ state.run_id }}</span></h1>
+  <span class="badge {{ state.status }}">{{ state.status }}</span>
+  {% if state.stop_reason %}<span class="badge">stop: {{ state.stop_reason }}</span>{% endif %}
+  <span class="spacer" style="flex:1"></span>
+  {% if state.status == 'running' %}
+  <form method="post" action="/runs/{{ run_id }}/stop" class="inline" onsubmit="return confirm('Stop this run?');">
+    <button class="danger" type="submit">Stop run</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="grid cols-3">
+  <div class="panel">
+    <h2>Budget</h2>
+    <div class="small muted">Tokens: {{ state.budget.tokens_used }} used + {{ state.budget.tokens_reserved }} reserved / {{ state.budget.tokens }}</div>
+    <div class="meter"><span style="width: {{ '%.1f'|format(bars.tokens) }}%"></span></div>
+    <div class="small muted">Evals: {{ state.budget.evals_used }} used + {{ state.budget.evals_inflight }} in flight / {{ state.budget.evals }} (cache hits: {{ state.budget.cache_hits }})</div>
+    <div class="meter"><span style="width: {{ '%.1f'|format(bars.evals) }}%"></span></div>
+    <div class="small muted">Wall time: {{ '%.1f'|format(state.budget.elapsed_s) }}s / {{ '%.0f'|format(state.budget.time_seconds) }}s</div>
+    <div class="meter"><span style="width: {{ '%.1f'|format(bars.time) }}%"></span></div>
+    <div class="small muted">Duplicate proposals rejected: {{ state.budget.duplicate_proposals }}</div>
+  </div>
+
+  <div class="panel">
+    <h2>Run</h2>
+    <dl class="kv">
+      <dt>Best verified fitness</dt><dd><strong>{{ state.best_fitness|fit }}</strong></dd>
+      <dt>Generation</dt><dd>{{ state.generation }} (no-improve streak {{ state.gens_without_improvement }}/{{ state.patience_generations }})</dd>
+      <dt>Team</dt><dd>{{ state.team }} worker(s) · policy <span class="badge">{{ state.policy_profile }}</span></dd>
+      <dt>Sandbox</dt><dd><span class="badge">{{ state.sandbox_mode or 'unknown' }}</span></dd>
+      <dt>Archive size</dt><dd>{{ state.archive_size }}</dd>
+      <dt>Config SHA-256</dt><dd class="mono-wrap">{{ state.config_sha256 }}</dd>
+      <dt>Final checkpoint root</dt><dd class="mono-wrap">{{ checkpoint_root or 'not checkpointed yet' }}</dd>
+      <dt>Ledger events</dt><dd>{{ event_count }} · {{ checkpoints|length }} checkpoint(s)</dd>
+      <dt>Started</dt><dd>{{ state.created_at|ts }}</dd>
+      <dt>Ended</dt><dd>{{ state.ended_at|ts if state.ended_at else '—' }}</dd>
+    </dl>
+  </div>
+
+  <div class="panel">
+    <h2>Open work</h2>
+    {% if state.open_work %}
+    <table>
+      <tr><th>Kind</th><th>Status</th><th class="num">Count</th></tr>
+      {% for kind, statuses in state.open_work.items() %}
+        {% for st, n in statuses.items() %}
+        <tr><td>{{ kind }}</td><td><span class="badge">{{ st }}</span></td><td class="num">{{ n }}</td></tr>
+        {% endfor %}
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No work items recorded yet.</p>{% endif %}
+  </div>
+</div>
+
+<div class="panel" style="margin-top:14px">
+  <h2>Best fitness vs generation</h2>
+  {% if chart.has_data %}
+  <svg class="chart" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Fitness by generation">
+    <line x1="{{ chart.pad }}" y1="{{ chart.height - chart.pad }}" x2="{{ chart.width - chart.pad }}" y2="{{ chart.height - chart.pad }}" stroke="#2b3642"/>
+    <line x1="{{ chart.pad }}" y1="{{ chart.pad }}" x2="{{ chart.pad }}" y2="{{ chart.height - chart.pad }}" stroke="#2b3642"/>
+    <text x="{{ chart.pad }}" y="{{ chart.pad - 8 }}" fill="#8b98a5" font-size="11">fitness {{ chart.fmax|fit(4) }}</text>
+    <text x="{{ chart.pad }}" y="{{ chart.height - 8 }}" fill="#8b98a5" font-size="11">{{ chart.fmin|fit(4) }}</text>
+    <text x="{{ chart.width - chart.pad }}" y="{{ chart.height - 8 }}" fill="#8b98a5" font-size="11" text-anchor="end">generation {{ chart.gmax }}</text>
+    <polyline points="{{ chart.polyline }}" fill="none" stroke="#4cc2ff" stroke-width="1.5" opacity="0.8"/>
+    <polyline points="{{ chart.best_polyline }}" fill="none" stroke="#f2b544" stroke-width="2.2" stroke-dasharray="5 4"/>
+    {% for p in chart.points %}
+    <a href="/runs/{{ run_id }}/candidates/{{ p.id }}">
+      <circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ 5 if p.elite else 3 }}" fill="{{ '#3fb950' if p.elite else '#8b98a5' }}" stroke="#0b1016" stroke-width="1">
+        <title>{{ p.id }} · gen {{ p.generation }} · fitness {{ p.fitness|fit }} · {{ p.status }}</title>
+      </circle>
+    </a>
+    {% endfor %}
+    <text x="{{ chart.width - chart.pad }}" y="{{ chart.pad - 8 }}" fill="#8b98a5" font-size="11" text-anchor="end">— best-so-far · ● elite</text>
+  </svg>
+  {% else %}<p class="muted">No evaluated candidates yet. The chart appears as soon as the first evaluation is recorded.</p>{% endif %}
+</div>
+
+<div class="grid cols-2" style="margin-top:14px">
+  <div class="panel">
+    <h2>Elite archive</h2>
+    {% if archive %}
+    <table>
+      <tr><th class="num">#</th><th>Candidate</th><th>Kind</th><th class="num">Fitness</th><th class="num">Novelty</th><th class="num">Gen</th><th>Author</th></tr>
+      {% for a in archive %}
+      <tr>
+        <td class="num">{{ a.rank }}</td>
+        <td><a href="/runs/{{ run_id }}/candidates/{{ a.candidate_id }}">{{ a.candidate_id }}</a></td>
+        <td><span class="badge {{ 'elite' if a.kind == 'elite' else 'archived' }}">{{ a.kind }}</span></td>
+        <td class="num">{{ a.fitness|fit }}</td>
+        <td class="num">{{ '%.3f'|format(a.novelty_score) }}</td>
+        <td class="num">{{ a.generation }}</td>
+        <td>{{ a.author_worker }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No elite selected yet.</p>{% endif %}
+    <p class="small"><a href="/runs/{{ run_id }}/lineage">Open lineage explorer →</a></p>
+  </div>
+  <div class="panel">
+    <h2>Workers</h2>
+    {% if state.workers %}
+    <table>
+      <tr><th>Worker</th><th>Role</th><th>Model</th><th>Status</th><th class="num">Heartbeat age</th></tr>
+      {% for w in state.workers %}
+      <tr>
+        <td class="mono">{{ w.worker_id }}</td>
+        <td>{{ w.role }}</td>
+        <td class="small">{{ w.model or '-' }}</td>
+        <td><span class="badge {{ 'running' if w.alive else '' }}">{{ w.status }}{% if w.status == 'running' and not w.alive %} (stale){% endif %}</span></td>
+        <td class="num">{{ '%.1f'|format(w.heartbeat_age_s) }}s</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No workers registered yet.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

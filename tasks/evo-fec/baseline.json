@@ -1,0 +1,20 @@
+{
+  "task": "evo-fec",
+  "seed_fitness": 1.0964860988327105,
+  "seed_correct": true,
+  "seed_sha256": "96fda73848f8345c957bdbe165edf32152a46fa3df13ccc040af1c13e2496750",
+  "evaluator_sha256": "bbcb2f1bb23c14d54e9b92ec9dea978d7fabe2ff127ad099315bf0c23e916f42",
+  "seed": 12345,
+  "metrics": {
+    "baseline": 1.0969100075793754,
+    "ber": 0.080078125,
+    "bit_errors": 205,
+    "code_length": 9.0,
+    "code_rate": 0.8888888888888888,
+    "fer": 0.490625,
+    "frames": 320,
+    "improvement_pct": -0.038645717856138184,
+    "objective": 1.0964860988327105
+  },
+  "reference": "seed.py evaluated by the task evaluator; higher fitness is better"
+}

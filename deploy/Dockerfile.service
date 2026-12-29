@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+# Trusted stateful services (board / identity / proxy / workspace). Contains only sanitized task packs.
+ARG BASE_IMAGE=python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+FROM ${BASE_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY deploy/scripts/prepare_taskpacks.py /tmp/prepare_taskpacks.py
+COPY tasks /tmp/tasks-src
+RUN pip install --no-cache-dir . \
+ && python /tmp/prepare_taskpacks.py /tmp/tasks-src /app/tasks \
+ && rm -rf /tmp/tasks-src /tmp/prepare_taskpacks.py \
+ && useradd --uid 10001 --create-home --shell /usr/sbin/nologin evohive
+USER evohive
+CMD ["python", "-m", "evohive.service_main"]

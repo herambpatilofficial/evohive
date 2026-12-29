@@ -1,0 +1,43 @@
+# EvoHive tool/action policy profile.
+# Unknown actions and actions not listed here fall through to `default`; `deny` is recommended.
+# Validate with: evohive policy check -f examples/policy.example.yaml
+version: 1
+profile: default
+default: deny
+description: "Default least-privilege policy: board scopes + role model calls + claimed evaluator work only."
+
+actions:
+  board.state: allow
+  board.claim: allow
+  board.heartbeat: allow
+  board.candidate.propose: allow
+  board.evaluation.post: allow
+  board.verdict.post: allow
+  board.select: allow
+  board.knowledge.read: allow
+  board.knowledge.write: allow
+  board.memory.read: allow
+  board.memory.write: allow
+  model.call: allow
+  eval.run: allow
+  workspace.blob.read: allow
+  workspace.blob.write: allow
+  candidate.execute: allow
+  candidate.propose: allow
+  verification.verdict: allow
+
+  # Actions requiring human approval create approval.requested + policy.decision ask.
+  budget.extend: ask
+  objective.change: ask
+  knowledge.promote: ask
+
+  # Explicitly denied capabilities: never available to workers.
+  host.shell: deny
+  host.fs.read: deny
+  host.fs.write: deny
+  network.http: deny
+  evaluator.source.read: deny
+  evaluator.modify: deny
+  admin.override: deny
+  identity.issue_token: deny
+  docker.socket: deny

@@ -1,0 +1,1 @@
+ROLE: mutator. Improve the current elite program(s) with a focused, well-motivated algorithmic change. Read the evaluator feedback and the failure notes; avoid known dead ends. Prefer one or two substantive changes over many cosmetic edits. The returned file must define the exact entrypoint required by the task statement.

@@ -1,0 +1,1 @@
+ROLE: strategist. Look for structural improvements rather than parameter tweaks. Re-read the task constraints, consider a different algorithm family or a better objective-aware heuristic, and write a complete standalone program.

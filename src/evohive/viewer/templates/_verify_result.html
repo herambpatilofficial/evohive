@@ -1,0 +1,17 @@
+{% for r in result.runs %}
+  {% set l = r.ledger %}
+  <div class="banner {{ 'good' if r.ok else 'bad' }}">
+    <strong>{{ 'PASS' if r.ok else 'FAIL' }}</strong> · run {{ r.run_id }} · hash chain {{ 'ok' if l.ok else 'FAILED' }} ·
+    events {{ l.events }} · checkpoints {{ l.checkpoints }} · covered {{ l.get('covered_events', 0) }}
+    {% if l.first_divergence %}
+      <div style="margin-top:6px"><strong>First divergence at seq {{ l.first_divergence.seq }}:</strong> {{ l.first_divergence.reason }}</div>
+    {% endif %}
+    {% if r.reconcile is defined %}
+      <div style="margin-top:6px">DB/ledger reconciliation: <strong>{{ 'PASS' if r.reconcile.ok else 'FAIL' }}</strong>
+        {% if r.reconcile.errors %}<ul>{% for err in r.reconcile.errors %}<li>{{ err }}</li>{% endfor %}</ul>{% endif %}
+        {% if r.reconcile.checks %}<details><summary class="small">checks</summary><pre>{{ r.reconcile.checks|tojson(indent=2) }}</pre></details>{% endif %}
+      </div>
+    {% endif %}
+    {% if l.get('final_merkle_root') %}<div class="small mono-wrap" style="margin-top:6px">ledger hash root: {{ l.final_merkle_root }}</div>{% endif %}
+  </div>
+{% endfor %}

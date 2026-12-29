@@ -1,0 +1,15 @@
+{
+  "task": "tiny",
+  "seed_fitness": 24.875,
+  "seed_correct": true,
+  "seed_sha256": "6504cf47024d8ec3d66c89c33d3c64f007eca82f950ddceeb955cc66e0b1e763",
+  "evaluator_sha256": "706bd8086bbaa5db2e0c1d52bd1969cdb95f4ad9b548fbaf8eef5a0ced393602",
+  "seed": 12345,
+  "metrics": {
+    "max": 36.5,
+    "min": 16.5,
+    "objective": 24.875,
+    "std": 6.318375978050056
+  },
+  "reference": "seed.py evaluated by the task evaluator; higher fitness is better"
+}

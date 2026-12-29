@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Lineage · {{ run_id }} · EvoHive{% endblock %}
+{% block content %}
+<h1>Lineage explorer <span class="muted">· {{ run_id }}</span></h1>
+
+<div class="grid cols-2">
+  <div class="panel">
+    <h2>Select a candidate</h2>
+    <div class="pill-row">
+      {% for c in archive %}
+        <a class="badge {{ 'elite' if c.kind == 'elite' else 'archived' }}" href="/runs/{{ run_id }}/lineage?candidate={{ c.candidate_id }}">{{ c.candidate_id }} · {{ c.fitness|fit }}</a>
+      {% endfor %}
+    </div>
+    <p class="small muted">Archive candidates are listed above; all candidates with a recorded evaluation are listed below.</p>
+    <div class="pill-row">
+      {% for c in candidates if c.verdict is not defined and c.verification_verdict == 'pass' %}
+        <a class="btn" href="/runs/{{ run_id }}/lineage?candidate={{ c.id }}">{{ c.id }} · gen {{ c.generation }} · {{ c.fitness|fit }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Ancestry tree</h2>
+    {% if lineage %}
+    <div class="tree">
+      <ul>
+        <li>
+          <strong>{{ lineage.candidate_id }}</strong>
+          <span class="badge {{ lineage.status }}">{{ lineage.status }}</span>
+          <span class="muted">gen {{ lineage.generation }} · fitness {{ lineage.evaluation.fitness|fit if lineage.evaluation else 'n/a' }}</span>
+          {% if lineage.verification %}<span class="badge {{ lineage.verification.verdict }}">verify: {{ lineage.verification.verdict }}</span>{% endif %}
+          <div class="small muted">author {{ lineage.author_worker }} · model {{ lineage.model }} · prompt {{ lineage.prompt_sha256|short(18) }}</div>
+          {% if lineage.parents %}
+          <ul>
+            {% for p in lineage.parents recursive %}
+            <li>
+              <a href="/runs/{{ run_id }}/lineage?candidate={{ p.candidate_id }}">{{ p.candidate_id }}</a>
+              <span class="badge {{ p.status }}">{{ p.status }}</span>
+              <span class="muted">gen {{ p.generation }} · fitness {{ p.evaluation.fitness|fit if p.evaluation else 'n/a' }} · {{ p.author_worker }}</span>
+              {% if p.parents %}<ul>{{ loop(p.parents) }}</ul>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+      </ul>
+    </div>
+    {% else %}
+    <p class="muted">No lineage to display yet (no candidates in this run).</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if lineage %}
+<div class="grid cols-2" style="margin-top:14px">
+  <div class="panel">
+    <h2>Provenance details</h2>
+    <dl class="kv">
+      <dt>Seed ancestor(s)</dt><dd>{% for s in lineage.seed_ancestors %}{{ s }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+      <dt>Lineage complete</dt><dd><span class="badge {{ 'pass' if lineage.lineage_complete else 'fail' }}">{{ lineage.lineage_complete }}</span></dd>
+      <dt>Program SHA-256</dt><dd class="mono-wrap">{{ lineage.program_sha256 }}</dd>
+      <dt>Prompt SHA-256</dt><dd class="mono-wrap">{{ lineage.prompt_sha256 }}</dd>
+      <dt>Knowledge used</dt><dd>{% for k in lineage.context.knowledge %}<span class="badge {{ k.taint }}">{{ k.id }}</span> {{ k.title }}<br>{% else %}none{% endfor %}</dd>
+      <dt>Attempt memory used</dt><dd>{% for m in lineage.context.memory %}<span class="badge {{ m.taint }}">{{ m.id }}</span> {{ m.title }}<br>{% else %}none{% endfor %}</dd>
+      <dt>Model calls</dt><dd>{{ lineage.model_calls|length }} ledger event(s) {% for mc in lineage.model_calls %}<br><span class="mono small">{{ mc.payload.call_id }} · {{ mc.payload.role }} · {{ mc.payload.total_tokens }} tokens</span>{% endfor %}</dd>
+      <dt>Selection events</dt><dd>{% for s in lineage.selections %}<span class="badge elite">selected={{ s.payload.selected }}</span> {{ s.payload.elite_kind or 'archived' }} (seq {{ s.seq }})<br>{% else %}none{% endfor %}</dd>
+    </dl>
+  </div>
+  <div class="panel">
+    <h2>Mermaid</h2>
+    <pre>{{ mermaid }}</pre>
+    <p><a class="btn" href="/api/lineage/{{ chosen }}">Open lineage JSON</a></p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Ledger & audit · {{ run_id }} · EvoHive{% endblock %}
+{% block content %}
+<h1>Ledger &amp; audit <span class="muted">· {{ run_id }}</span></h1>
+<div class="toolbar">
+  <button class="primary" type="button" hx-get="/runs/{{ run_id }}/ledger/verify?reconcile=true" hx-target="#verify-result" hx-swap="innerHTML" hx-indicator="#verify-spin">Verify chain</button>
+  <span id="verify-spin" class="htmx-indicator muted small">verifying hash chain, signatures, Merkle roots and DB reconciliation…</span>
+  <span class="spacer" style="flex:1"></span>
+  <a class="btn" href="/runs/{{ run_id }}/export?format=json&reconcile=true">Download audit export (JSON)</a>
+  <a class="btn" href="/runs/{{ run_id }}/export?format=md&reconcile=true">Download report (Markdown)</a>
+</div>
+<div id="verify-result">
+  <div class="banner">Click <strong>Verify chain</strong> to recompute the hash chain, Ed25519 checkpoint signatures, Merkle roots and (optionally) reconcile SQLite state with ledger events.</div>
+</div>
+
+<div class="panel" style="margin-top:14px">
+  <h2>Checkpoints <span class="muted small">({{ checkpoints|length }})</span></h2>
+  {% if checkpoints %}
+  <table>
+    <tr><th class="num">From</th><th class="num">To</th><th>Merkle root</th><th>Key</th><th>Signed at</th></tr>
+    {% for cp in checkpoints %}
+    <tr>
+      <td class="num">{{ cp.from_seq }}</td><td class="num">{{ cp.to_seq }}</td>
+      <td class="mono small">{{ cp.merkle_root }}</td><td class="mono small">{{ cp.key_id }}</td><td class="small">{{ cp.ts }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No checkpoints yet.</p>{% endif %}
+</div>
+
+<div class="panel" style="margin-top:14px">
+  <h2>Events <span class="muted small">(showing {{ events|length }} of {{ total }})</span></h2>
+  <form method="get" action="/runs/{{ run_id }}/ledger" class="toolbar" style="margin-bottom:10px">
+    <label for="kind" style="margin:0">Kind</label>
+    <select id="kind" name="kind">
+      <option value="">all kinds</option>
+      {% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k }}</option>{% endfor %}
+    </select>
+    <label for="limit" style="margin:0">Limit</label>
+    <input id="limit" name="limit" type="number" value="{{ limit }}" min="1" max="1000" style="width:90px">
+    <button type="submit">Filter</button>
+  </form>
+  <table>
+    <tr><th class="num">Seq</th><th>Kind</th><th>Actor</th><th>Timestamp</th><th>Payload</th><th>Hash</th></tr>
+    {% for e in events %}
+    <tr>
+      <td class="num">{{ e.seq }}</td>
+      <td><span class="badge">{{ e.kind }}</span></td>
+      <td class="small mono">{{ (e.actor.worker_id or e.actor.role or 'system') }}{% if e.actor.token_id %}<br><span class="muted">tok {{ e.actor.token_id|short(10) }}</span>{% endif %}</td>
+      <td class="small">{{ e.ts }}</td>
+      <td class="small mono" style="max-width:640px; word-break:break-word">{{ e.payload|tojson }}</td>
+      <td class="mono small" title="{{ e.hash }}">{{ e.hash|short(14) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">No events for this filter.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

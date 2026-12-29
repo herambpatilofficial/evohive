@@ -1,0 +1,49 @@
+# EvoHive example run configuration (local engine on the host).
+# The endpoint below matches Ollama / llama.cpp server / vLLM OpenAI-compatible URLs on localhost.
+# For the compose stack use http://host.docker.internal:11434/v1 (see run.compose.yaml).
+run:
+  task: evo-rra
+  team: 2
+  stop:
+    patience_generations: 8
+
+models:
+  endpoints:
+    local:
+      base_url: http://127.0.0.1:11434/v1
+      api_key_env: LOCAL_LLM_KEY          # optional; read only inside the proxy process
+      model: qwen3:8b
+      type: openai
+      supports_tools: false
+  roles:
+    mutator:    {endpoint: local, model: qwen3:8b, temperature: 0.9, max_tokens: 1400}
+    recombiner: {endpoint: local, model: qwen3:8b, temperature: 0.7, max_tokens: 1400}
+    strategist: {endpoint: local, model: qwen3:8b, temperature: 0.4, max_tokens: 600}
+    summarizer: {endpoint: local, model: qwen3:4b, temperature: 0.2, max_tokens: 400}
+
+budget:
+  tokens: 300000
+  evals: 40
+  time_seconds: 1800
+
+archive:
+  elite_size: 6
+  novelty_slots: 2
+  novelty_threshold: 0.15
+
+context:
+  elites_shown: 2
+  knowledge_shown: 2
+  memory_shown: 2
+  reflection_interval: 3
+
+security:
+  policy_profile: default
+  sandbox:
+    eval_timeout_s: 20
+    mem_mb: 512
+    cpus: 1.0
+    network: none
+
+audit:
+  checkpoint_every: 500

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ cand.id }} · EvoHive{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1 style="margin:0">Candidate {{ cand.id }}</h1>
+  <span class="badge {{ cand.status }}">{{ cand.status }}</span>
+  {% if archive %}<span class="badge elite">archive rank {{ archive.rank }} · {{ archive.kind }}</span>{% endif %}
+  <span class="spacer" style="flex:1"></span>
+  <a class="btn" href="/runs/{{ run_id }}/candidates">← Candidates</a>
+  <a class="btn" href="/runs/{{ run_id }}/lineage?candidate={{ cand.id }}">Lineage explorer</a>
+</div>
+
+<div class="grid cols-2">
+  <div class="panel">
+    <h2>Provenance</h2>
+    <dl class="kv">
+      <dt>Run / task</dt><dd>{{ cand.run_id }}</dd>
+      <dt>Generation</dt><dd>{{ cand.generation }}</dd>
+      <dt>Author worker</dt><dd>{{ cand.author_worker }} (role {{ cand.role }})</dd>
+      <dt>Model</dt><dd>{{ cand.model }}</dd>
+      <dt>Prompt SHA-256</dt><dd class="mono-wrap">{{ cand.prompt_sha256 }}</dd>
+      <dt>Program SHA-256</dt><dd class="mono-wrap">{{ cand.program_sha256 }}</dd>
+      <dt>Normalised AST SHA</dt><dd class="mono-wrap">{{ cand.normalized_ast_sha }}</dd>
+      <dt>Parents</dt><dd>{% for p in cand.parent_ids %}<a href="/runs/{{ run_id }}/candidates/{{ p }}">{{ p }}</a>{% if not loop.last %}, {% endif %}{% else %}seed / none{% endfor %}</dd>
+      <dt>Children</dt><dd>{% for ch in children %}<a href="/runs/{{ run_id }}/candidates/{{ ch }}">{{ ch }}</a>{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</dd>
+      <dt>Model calls</dt><dd class="mono-wrap">{{ cand.model_call_ids|join(', ') or '—' }}</dd>
+      <dt>Tokens spent</dt><dd>{{ cand.tokens_spent }}</dd>
+      <dt>Mutation note</dt><dd>{{ cand.mutation_note }}</dd>
+      <dt>Taint sources</dt><dd>{% for t in cand.taint_sources %}<span class="badge untrusted">{{ t|short(26) }}</span> {% else %}none{% endfor %}</dd>
+      <dt>Created</dt><dd>{{ cand.created_at|ts }}</dd>
+    </dl>
+  </div>
+
+  <div class="panel">
+    <h2>Evaluation</h2>
+    {% if ev %}
+    <dl class="kv">
+      <dt>Correct</dt><dd><span class="badge {{ 'pass' if ev.correct else 'fail' }}">{{ ev.correct }}</span></dd>
+      <dt>Fitness</dt><dd><strong>{{ ev.fitness|fit }}</strong></dd>
+      <dt>Error</dt><dd>{{ ev.error or '—' }}</dd>
+      <dt>Failure class</dt><dd>{{ ev.failure_class or '—' }}</dd>
+      <dt>Evaluator SHA-256</dt><dd class="mono-wrap">{{ ev.evaluator_sha256 }}</dd>
+      <dt>Seed / key</dt><dd>{{ ev.seed }} · <span class="mono-wrap">{{ ev.eval_key }}</span></dd>
+      <dt>Eval worker</dt><dd>{{ ev.eval_worker_id }}</dd>
+      <dt>Duration</dt><dd>{{ '%.1f'|format(ev.duration_ms) }} ms</dd>
+      <dt>Sandbox</dt><dd><span class="badge">{{ ev.sandbox_mode }}</span> cache hit: {{ ev.cache_hit }}</dd>
+      <dt>Sandbox logs SHA</dt><dd class="mono-wrap">{{ ev.sandbox_logs_sha256 }}</dd>
+    </dl>
+    <h3>Metrics</h3>
+    <table>
+      {% for k, v in ev.metrics.items() %}
+      <tr><td>{{ k }}</td><td class="mono small">{{ v }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">Not evaluated yet.</p>{% endif %}
+  </div>
+</div>
+
+<div class="grid cols-2" style="margin-top:14px">
+  <div class="panel">
+    <h2>Independent verification</h2>
+    {% if ver %}
+    <dl class="kv">
+      <dt>Verdict</dt><dd><span class="badge {{ ver.verdict }}">{{ ver.verdict }}</span>{% if ver.self_verified %} <span class="badge">self_verified (team=1)</span>{% endif %}</dd>
+      <dt>Verifier</dt><dd>{{ ver.verifier_worker_id }}</dd>
+      <dt>Evaluation worker</dt><dd>{{ ver.eval_worker_id }}</dd>
+      <dt>Match</dt><dd>{{ ver.mismatch_reason or 'reproduced (correct, fitness, metric keys) within tolerance' }}</dd>
+      <dt>Nonce</dt><dd class="mono-wrap">{{ ver.nonce }}</dd>
+      <dt>Checklist notes</dt><dd class="small">{{ ver.checklist_notes }}</dd>
+    </dl>
+    {% else %}<p class="muted">No verification recorded.</p>{% endif %}
+    {% if archive %}
+    <h3>Archive state</h3>
+    <p><span class="badge elite">{{ archive.kind }}</span> rank {{ archive.rank }} · novelty {{ '%.3f'|format(archive.novelty_score) }} · signature {{ archive.signature_hash|short(20) }}</p>
+    {% endif %}
+  </div>
+  <div class="panel">
+    <h2>Lineage snapshot</h2>
+    {% if lineage %}
+    <dl class="kv">
+      <dt>Seed ancestor(s)</dt><dd>{% for s in lineage.seed_ancestors %}{{ s }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+      <dt>Lineage complete</dt><dd><span class="badge {{ 'pass' if lineage.lineage_complete else 'fail' }}">{{ lineage.lineage_complete }}</span></dd>
+      <dt>Graph size</dt><dd>{{ lineage.graph.nodes|length }} nodes, {{ lineage.graph.edges|length }} edges</dd>
+      <dt>Knowledge used</dt><dd>{{ lineage.context.knowledge|length }} entry(s)</dd>
+      <dt>Memory used</dt><dd>{{ lineage.context.memory|length }} entry(s)</dd>
+      <dt>Selections logged</dt><dd>{{ lineage.selections|length }}</dd>
+      <dt>Model calls logged</dt><dd>{{ lineage.model_calls|length }}</dd>
+    </dl>
+    {% else %}<p class="muted">Lineage unavailable.</p>{% endif %}
+  </div>
+</div>
+
+<div class="panel" style="margin-top:14px">
+  <h2>Program</h2>
+  <pre class="code">{{ cand.program_code }}</pre>
+</div>
+{% endblock %}

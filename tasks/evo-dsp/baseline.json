@@ -1,0 +1,17 @@
+{
+  "task": "evo-dsp",
+  "seed_fitness": -0.30742847145101243,
+  "seed_correct": true,
+  "seed_sha256": "2133db09444e7d24d4539cc85026213f23be87b2e35c3728c4849c171d2169b7",
+  "evaluator_sha256": "cb66210756a7bb4a590f270fd83025524441b8e92cff2d34b42f51442bde1af3",
+  "seed": 12345,
+  "metrics": {
+    "baseline": -0.30742847145101243,
+    "baseline_mse": 0.30742847145101243,
+    "improvement_pct": 0.0,
+    "mse": 0.30742847145101243,
+    "objective": -0.30742847145101243,
+    "snr_gain_db": 0.0
+  },
+  "reference": "seed.py evaluated by the task evaluator; higher fitness is better"
+}

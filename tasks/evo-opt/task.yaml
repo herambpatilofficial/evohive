@@ -1,0 +1,22 @@
+name: evo-opt
+title: "Bin packing combinatorial optimisation heuristic"
+version: 1
+entrypoint: seed.py
+language: python
+allowed_imports: [math, random, itertools, heapq, collections, statistics]
+limits: {max_program_bytes: 20000}
+evaluator:
+  image: evohive-eval-evo-opt:1
+  runtime_timeout_s: 20
+  cpu: 1.0
+  memory_mb: 512
+  network: none
+  seed: 12345
+  interface: "python /eval/evaluator.py /submission/candidate.py --seed 12345 --out /out/eval_result.json"
+  result_schema:
+    correct: bool
+    fitness: float
+    metrics: {objective: float, baseline: float, improvement_pct: float, runtime_ms: float, signature: [float]}
+    error: str|null
+knowledge: [knowledge/domain.md, knowledge/constraints.md, knowledge/ideas.md]
+evaluation_budget_default: 40

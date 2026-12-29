@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Benchmarks · EvoHive{% endblock %}
+{% block content %}
+<h1>Benchmarks</h1>
+<p class="muted small">Reading local artifacts from <code>{{ bench_dir }}</code>. Mock runs are clearly labelled and are never presented as real-model performance.</p>
+{% if entries %}
+  {% for e in entries %}
+  <div class="panel" style="margin-top:14px">
+    <h2>{{ e.name }}
+      {% if e.results and e.results.get('mock') %}<span class="badge proposed">MOCK — deterministic fixtures, not real model performance</span>{% endif %}
+      {% if e.results and not e.results.get('mock') %}<span class="badge trusted">real-model run</span>{% endif %}
+    </h2>
+    {% if e.results %}
+      {% if e.results.get('label') %}<p class="small">{{ e.results.label }}</p>{% endif %}
+      <div class="small muted">suite {{ e.results.get('suite') }} · generated {{ e.results.get('generated_at') }} · runs {{ e.results.get('rows', [])|length }}</div>
+      <table style="margin-top:8px">
+        <tr>
+          <th>Task</th><th>Model</th><th class="num">Team</th><th>Budget</th><th class="num">Best fitness</th><th class="num">Impr %</th>
+          <th class="num">Evals→target</th><th class="num">Cache hit %</th><th class="num">Tokens</th><th class="num">Cost USD</th><th class="num">Wall s</th>
+          <th class="num">Unique verified</th><th class="num">Diversity</th><th class="num">Dup %</th><th class="num">Verify mismatch %</th>
+          <th class="num">Recovery</th><th>Audit</th><th class="num">Injection blocked</th>
+        </tr>
+        {% for r in e.results.get('rows', []) %}
+        <tr>
+          <td>{{ r.task }}</td><td>{{ r.model }}</td><td class="num">{{ r.team_size }}</td><td class="small">{{ r.budget }}</td>
+          <td class="num">{{ r.best_fitness|fit }}</td><td class="num">{{ '%.2f'|format(r.improvement_pct) }}</td>
+          <td class="num">{{ r.evals_to_target if r.evals_to_target is not none else '—' }}</td>
+          <td class="num">{{ '%.1f'|format(r.cache_hit_rate * 100) }}</td>
+          <td class="num">{{ r.tokens_used }}</td><td class="num">{{ '%.4f'|format(r.cost_usd) if r.get('cost_usd') is not none else '-' }}</td><td class="num">{{ '%.2f'|format(r.wall_time_s) }}</td>
+          <td class="num">{{ r.unique_verified }}</td><td class="num">{{ r.diversity }}</td>
+          <td class="num">{{ '%.1f'|format(r.duplicate_rate * 100) }}</td><td class="num">{{ '%.1f'|format(r.verification_mismatch_rate * 100) }}</td>
+          <td class="num">{{ r.recovery_events }}</td>
+          <td><span class="badge {{ 'pass' if r.audit_verify else 'fail' }}">{{ 'pass' if r.audit_verify else 'FAIL' }}</span></td>
+          <td class="num">{{ r.injection_blocked }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="small"><a href="/benchmarks/{{ e.name }}/report.md">report.md</a> is stored next to <code>results.json</code>; run <code>evohive bench</code> to reproduce.</p>
+    {% else %}
+      <p class="muted">No results.json yet.</p>
+    {% endif %}
+    {% if e.images %}
+    <div class="pill-row" style="margin-top:10px">
+      {% for img in e.images %}<a href="/benchmarks/{{ e.name }}/{{ img }}"><img src="/benchmarks/{{ e.name }}/{{ img }}" alt="{{ img }}" style="max-width:100%; border:1px solid var(--border); border-radius:6px"></a>{% endfor %}
+    </div>
+    {% endif %}
+    {% if e.report %}
+    <details style="margin-top:8px"><summary>report.md ({{ e.name }})</summary><pre>{{ e.report }}</pre></details>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+<div class="panel"><p class="muted">No benchmark artifacts yet. Run <code>evohive bench --suite evo --mock</code>.</p></div>
+{% endif %}
+{% endblock %}

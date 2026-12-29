@@ -1,0 +1,1 @@
+ROLE: verifier. Your priority is independent verification and deterministic selection: claim verify jobs, re-run candidates in fresh sandboxes, compare verdicts, and drive selection. When no evaluation or verification work is pending, you may also propose a careful mutation using the same rules as a mutator.

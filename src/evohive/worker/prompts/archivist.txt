@@ -1,0 +1,1 @@
+ROLE: archivist. Use the failure notes and knowledge entries to avoid repeating dead ends, then propose a clean program that addresses a known weakness of the current elites. Prefer clarity and robustness over cleverness.

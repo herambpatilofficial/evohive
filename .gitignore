@@ -1,0 +1,34 @@
+# EvoHive state and secrets
+.evohive/
+.demo-home*
+.ci-home/
+.ci-compose-home/
+ci-*.json
+*.token
+.env
+.env.*
+keys/
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+.coverage
+htmlcov/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local benchmark scratch (committed reproducible artifacts live under benchmarks/)
+benchmarks-ci/
+benchmarks/tmp-*/

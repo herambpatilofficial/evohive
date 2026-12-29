@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Approvals · {{ run_id }} · EvoHive{% endblock %}
+{% block content %}
+<h1>Approvals <span class="muted">· {{ run_id }}</span></h1>
+<div class="panel">
+  {% if approvals %}
+  <table>
+    <tr><th>Approval</th><th>Action</th><th>Args</th><th>Requested by</th><th>Created</th><th>Status</th><th>Decision</th></tr>
+    {% for a in approvals %}
+    <tr>
+      <td class="mono small">{{ a.id }}</td>
+      <td><span class="badge">{{ a.action }}</span></td>
+      <td class="mono small">{{ a.args|tojson }}</td>
+      <td>{{ a.requested_by }}</td>
+      <td class="small">{{ a.created_at|ts }}</td>
+      <td><span class="badge {{ 'pass' if a.status == 'granted' else ('fail' if a.status == 'denied' else 'proposed') }}">{{ a.status }}</span></td>
+      <td>
+        {% if a.status == 'pending' %}
+        <form method="post" action="/runs/{{ run_id }}/approvals/{{ a.id }}/grant" class="inline"><button class="primary" type="submit">Grant</button></form>
+        <form method="post" action="/runs/{{ run_id }}/approvals/{{ a.id }}/deny" class="inline"><button class="danger" type="submit">Deny</button></form>
+        {% else %}<span class="small muted">{{ a.decided_by or '-' }} · {{ a.decided_at|ts if a.decided_at else '-' }}</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No approval requests. Policies with <code>ask</code> actions (for example budget extensions or new objectives) appear here for human review.</p>
+  {% endif %}
+</div>
+{% endblock %}

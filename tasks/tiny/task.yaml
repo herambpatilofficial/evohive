@@ -1,0 +1,32 @@
+name: tiny
+title: "Tiny smoke task: maximise a per-instance score"
+version: 1
+entrypoint: seed.py
+language: python
+allowed_imports: [math, random, itertools, heapq, collections, statistics]
+limits: {max_program_bytes: 20000}
+evaluator:
+  image: evohive-eval-tiny:1
+  runtime_timeout_s: 5
+  cpu: 1.0
+  memory_mb: 256
+  network: none
+  seed: 12345
+  interface: "python /eval/evaluator.py /submission/candidate.py --seed 12345 --out /out/eval_result.json"
+  result_schema:
+    correct: bool
+    fitness: float
+    metrics: {objective: float, baseline: float, improvement_pct: float, runtime_ms: float, signature: [float]}
+    error: str|null
+knowledge: [knowledge/domain.md, knowledge/hints.md]
+evaluation_budget_default: 10
+defaults:
+  run:
+    team: 2
+    stop: {patience_generations: 3}
+  budget:
+    tokens: 250000
+    evals: 10
+    time_seconds: 180
+  worker:
+    poll_s: 0.05

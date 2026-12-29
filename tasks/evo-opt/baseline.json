@@ -1,0 +1,17 @@
+{
+  "task": "evo-opt",
+  "seed_fitness": 1.0,
+  "seed_correct": true,
+  "seed_sha256": "791f414645e9e9d36ae9e4c6e7267b09682a8ba83127df2f8b191d61ea498560",
+  "evaluator_sha256": "cfba876fb7f6af3474ec6760956ec6fee6f7a8ca7c0906d294ebe54b98efa573",
+  "seed": 12345,
+  "metrics": {
+    "baseline": 1.0,
+    "feasibility_rate": 1.0,
+    "improvement_pct": 0.0,
+    "mean_bins": 10.958333333333334,
+    "mean_waste": 0.09775113196988199,
+    "objective": 1.0
+  },
+  "reference": "seed.py evaluated by the task evaluator; higher fitness is better"
+}

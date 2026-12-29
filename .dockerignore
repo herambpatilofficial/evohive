@@ -1,0 +1,17 @@
+.git
+.gitignore
+.evohive
+.demo-home*
+.ci-home
+.venv
+venv
+__pycache__
+*.pyc
+*.egg-info
+.pytest_cache
+.ruff_cache
+tests
+benchmarks
+docs
+scripts
+examples

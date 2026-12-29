@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Knowledge & memory · {{ run_id }} · EvoHive{% endblock %}
+{% block content %}
+<h1>Knowledge &amp; attempt memory <span class="muted">· {{ run_id }}</span></h1>
+<div class="toolbar">
+  <form method="get" action="/runs/{{ run_id }}/knowledge" class="toolbar" hx-get="/runs/{{ run_id }}/knowledge" hx-target="body" hx-push-url="true" style="margin:0">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search knowledge and memory…" style="min-width:320px">
+    <button class="primary" type="submit">Search</button>
+    {% if q %}<a class="btn" href="/runs/{{ run_id }}/knowledge">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="grid cols-2">
+  <div class="panel">
+    <h2>Knowledge entries <span class="muted small">({{ knowledge|length }})</span></h2>
+    <table>
+      <tr><th>Title / body</th><th>Source</th><th>Taint</th><th>Author</th></tr>
+      {% for k in knowledge %}
+      <tr>
+        <td><strong>{{ k.title }}</strong><div class="small muted" style="white-space:pre-wrap">{{ k.body }}</div></td>
+        <td class="small">{{ k.source or k.kind }}</td>
+        <td><span class="badge {{ k.taint }}">{{ k.taint }}</span></td>
+        <td class="small">{{ k.author }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No knowledge entries match.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Attempt memory <span class="muted small">({{ memory|length }})</span></h2>
+    <table>
+      <tr><th>Note</th><th>Kind / failure</th><th>Taint</th><th>Candidate</th><th>Author</th></tr>
+      {% for m in memory %}
+      <tr>
+        <td><strong>{{ m.title }}</strong><div class="small muted" style="white-space:pre-wrap">{{ m.body }}</div></td>
+        <td class="small">{{ m.kind }}<br><span class="badge">{{ m.failure_class or '-' }}</span></td>
+        <td><span class="badge {{ m.taint }}">{{ m.taint }}</span></td>
+        <td class="small">{% if m.candidate_id %}<a href="/runs/{{ run_id }}/candidates/{{ m.candidate_id }}">{{ m.candidate_id }}</a>{% else %}—{% endif %}</td>
+        <td class="small">{{ m.author }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No attempt-memory entries match.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="grid cols-2" style="margin-top:14px">
+  <div class="panel">
+    <h2>Add trusted knowledge (admin)</h2>
+    <form method="post" action="/runs/{{ run_id }}/knowledge">
+      <label for="k-title">Title</label>
+      <input id="k-title" name="title" required style="width:100%">
+      <label for="k-kind">Kind</label>
+      <input id="k-kind" name="kind" value="viewer-note" style="width:100%">
+      <label for="k-body">Body (researcher-provided, marked trusted)</label>
+      <textarea id="k-body" name="body" required></textarea>
+      <p><button class="primary" type="submit">Post trusted knowledge</button></p>
+    </form>
+    <p class="small muted">Worker-derived entries are always posted with taint <span class="badge untrusted">untrusted</span> and are delimited as data-only in worker prompts.</p>
+  </div>
+  <div class="panel">
+    <h2>Add trusted attempt note (admin)</h2>
+    <form method="post" action="/runs/{{ run_id }}/memory">
+      <label for="m-title">Title</label>
+      <input id="m-title" name="title" required style="width:100%">
+      <label for="m-body">Body</label>
+      <textarea id="m-body" name="body" required></textarea>
+      <p><button class="primary" type="submit">Post trusted note</button></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

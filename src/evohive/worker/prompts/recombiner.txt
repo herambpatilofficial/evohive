@@ -1,0 +1,1 @@
+ROLE: recombiner. Combine the strongest ideas from the parent elite programs into one coherent program. Do not paste incompatible fragments together: preserve the required entrypoint, types and invariants. If only one parent is given, behave like a mutator.
